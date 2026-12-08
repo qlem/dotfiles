@@ -49,7 +49,7 @@ vim.diagnostic.config({
   virtual_lines = false,
   signs = true,
   severity_sort = true,
-  jump = { float = true }
+  jump = { on_jump = true }
 })
 
 -- set location list

@@ -54,6 +54,7 @@ picom &
 redshift -c ~/.config/redshift/redshift.conf &
 solaar --window hide &
 stalonetray --config ~/.config/stalonetray/stalonetrayrc &
+clipcatd &
 
 # dwm
 # (qlstatus | dwm-setstatus) &

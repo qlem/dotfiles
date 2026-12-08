@@ -130,6 +130,9 @@ myKeys conf@(XConfig {XMonad.modMask = modm}) = M.fromList $
     , ((modm .|. controlMask,   xK_q        ), io (exitWith ExitSuccess))
     , ((modm .|. shiftMask  ,   xK_q        ), spawn "xmonad --recompile; xmonad --restart")
 
+    -- clipboard history
+    , ((modm,               xK_c     ), spawn "clipcat-menu")
+
     -- kill pid
     , ((modm,               xK_p     ), spawn ("killpid.sh" ++ dmenuArgs))
 

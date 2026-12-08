@@ -30,14 +30,17 @@ export PATH=$PATH:~/.local/k6
 # Added by Toolbox App
 export PATH="$PATH:/home/qlem/.local/share/JetBrains/Toolbox/scripts"
 
-# node
-export PATH=$PATH:~/.local/node/bin
+# node JS
+export PATH="/home/qlem/.local/node/current/bin:$PATH"
 
 # mongo db tools
 export PATH=$PATH:~/.local/mongodb-database-tools/bin
 
 # opencode
 export PATH=/home/qlem/.local/opencode/bin:$PATH
+
+# setup cargo (rust)
+. "$HOME/.cargo/env"
 
 # Open man pages in vim
 export MANPAGER="nvim +Man!"

@@ -1,45 +1,58 @@
 #!/bin/bash
 
-export LC_ALL=C
-
 inc=5
-limit=150
 notifID=999942
-app='PulseAudio'
-icon_up='notification-audio-volume-high'
-icon_down='notification-audio-volume-medium'
 icon_mute='notification-audio-volume-muted'
-icon_unmute='notification-audio-volume-high'
-sink='alsa_output.pci-0000_00_1f.3.analog-stereo'
-# sink=$(pactl list sinks short | grep 'RUNNING' | awk '{print $2}')
-volume=$(pactl list sinks | grep "Name: $sink" -A 7 | tail -n 1 | awk '{print $5}' | sed -E 's/%//g')
+
+get_volume() {
+    wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%d", $2 * 100 + 0.5}'
+}
+
+get_sink_name() {
+    wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -m 1 'node.description' | sed -E 's/.*= "(.*)"/\1/'
+}
+
+app=$(get_sink_name)
+
+get_icon() {
+    if (( $1 < 33 )); then
+        echo 'notification-audio-volume-low'
+    elif (( $1 <= 66 )); then
+        echo 'notification-audio-volume-medium'
+    else
+        echo 'notification-audio-volume-high'
+    fi
+}
 
 case "$1" in
     '--volume-up')
-        if (( volume + inc <= limit )) && pactl set-sink-volume "$sink" "+$inc%"; then
-            dunstify -a "$app" -u low -r "$notifID" -i "$icon_up" "$app" "Volume   UP:  $(( volume + inc ))%"
-        fi
+        wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ "$inc%+" || exit 1
+        volume=$(get_volume)
+        dunstify -a "$app" -u low -r "$notifID" -i "$(get_icon "$volume")" "$app" "Volume   UP:  $volume%"
         ;;
 
     '--volume-down')
-        if (( volume > 0 )) && pactl set-sink-volume "$sink" "-$inc%"; then
-            (( volume - inc < 0 )) && volume=0 || volume=$(( volume - inc ))
-            dunstify -a "$app" -u low -r "$notifID" -i "$icon_down" "$app" "Volume DOWN:  $volume%"
-        fi
+        wpctl set-volume @DEFAULT_AUDIO_SINK@ "$inc%-" || exit 1
+        volume=$(get_volume)
+        dunstify -a "$app" -u low -r "$notifID" -i "$(get_icon "$volume")" "$app" "Volume DOWN:  $volume%"
         ;;
 
     '--mute')
-        if pactl set-sink-mute "$sink" toggle; then
-            muted=$(pactl list sinks | grep "Name: $sink" -A 6 | tail -n 1 | awk '{print $2}')
-            if [[ "$muted" == 'yes' ]]; then
-                dunstify -a "$app" -u normal -r "$notifID" -i "$icon_mute" "$app" "Audio OFF"
-            else
-                dunstify -a "$app" -u normal -r "$notifID" -i "$icon_unmute"  "$app" "Audio ON:  $volume%"
-            fi
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || exit 1
+        if wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q 'MUTED'; then
+            dunstify -a "$app" -u normal -r "$notifID" -i "$icon_mute" "$app" "Audio OFF"
+        else
+            volume=$(get_volume)
+            dunstify -a "$app" -u normal -r "$notifID" -i "$(get_icon "$volume")" "$app" "Audio ON:  $volume%"
         fi
         ;;
 
     '--source-mute')
-        pactl set-source-mute @DEFAULT_SOURCE@ toggle
+        wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+        ;;
+
+    *)
+        echo "Usage: $0 --volume-up | --volume-down | --mute | --source-mute" >&2
+        exit 1
         ;;
 esac
